@@ -74,6 +74,8 @@ button{font:inherit;font-weight:600;border-radius:7px;padding:9px 14px;cursor:po
 button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
 :root[data-theme="dark"] button.ghost{color:var(--ink)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) button.ghost{color:var(--ink)}}
+.formbox{border:1px solid var(--accent);border-radius:8px;padding:12px;background:var(--accent-soft)}
+.formbox[hidden]{display:none}
 .status{font-size:13px;color:var(--muted);min-height:1.4em;margin-top:8px}
 .note{font-size:13px;color:var(--muted);margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
 </style>
@@ -82,7 +84,7 @@ button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
 <div class="wrap">
   <header>
     <h1>HiNUtS Skripte-Generator</h1>
-    <p>Sieben Vorlagen, Satz für Satz nach den Apol-Originalen gebaut. Der Held bleibt gleich. Getauscht werden der Nutzen daneben (Angle) und das Bündel aus Gegner, Quelle und Folgen.</p>
+    <p>Sieben Vorlagen, Satz für Satz nach den Apol-Originalen gebaut. Der Held bleibt gleich. Getauscht werden der Nutzen daneben (Angle), das Bündel aus Gegner, Quelle und Folgen und das Angebot.</p>
   </header>
 
   <div class="grid">
@@ -127,17 +129,38 @@ button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
       </section>
 
       <section class="panel">
-        <h2>4. Aktion</h2>
+        <h2>4. Angebot wählen</h2>
         <div class="fields">
-          <div class="field"><label for="aktion">Name der Aktion (für den Testnamen)</label><input type="text" id="aktion"></div>
+          <div class="field">
+            <label for="angebot">Angebot</label>
+            <select id="angebot"></select>
+            <p class="hint" id="angebothint"></p>
+          </div>
           <div id="aktionfields" class="fields"></div>
+          <div class="actions">
+            <button type="button" class="ghost" id="newoffer">Neues Angebot anlegen</button>
+            <button type="button" class="ghost" id="shareoffer">Angebot für alle freigeben</button>
+            <button type="button" class="ghost" id="deloffer">Dieses Angebot löschen</button>
+          </div>
+          <div id="offerform" class="fields formbox" hidden>
+            <p class="hint">Vier Angaben reichen. Daraus entstehen die Angebots-Sätze für alle sieben Vorlagen. Du kannst sie danach je Vorlage nachschärfen.</p>
+            <div class="field"><label for="of-name">Name des Angebots</label><input type="text" id="of-name" placeholder="zum Beispiel: Nikolo-Aktion"></div>
+            <div class="field"><label for="of-mini">Was bekommt man? (kurz, passt nach „du bekommst …“)</label><input type="text" id="of-mini" placeholder="zum Beispiel: 15 % Rabatt"></div>
+            <div class="field"><label for="of-tun">Was muss man tun? (als Aufforderung)</label><input type="text" id="of-tun" placeholder="zum Beispiel: Gib den Code TRY15 ein"></div>
+            <div class="field"><label for="of-zeit">Wie lange gilt es? (passt nach „nur …“)</label><input type="text" id="of-zeit" placeholder="zum Beispiel: solange diese Anzeige live ist"></div>
+            <div class="actions">
+              <button type="button" id="saveoffer">Angebot speichern</button>
+              <button type="button" class="ghost" id="canceloffer">Abbrechen</button>
+            </div>
+            <p class="hint" id="offererr"></p>
+          </div>
         </div>
         <details>
           <summary>Feste Sätze dieser Vorlage ansehen oder ändern</summary>
           <div class="fields">
             <p class="hint">Diese Sätze bleiben in jedem Angle und jedem Bündel gleich.</p>
             <div id="festfields" class="fields"></div>
-            <div class="actions"><button type="button" class="ghost" id="reset">Alles auf Standard zurücksetzen</button></div>
+            <div class="actions"><button type="button" class="ghost" id="reset">Alles auf Standard zurücksetzen (eigene Angebote bleiben)</button></div>
           </div>
         </details>
       </section>
@@ -253,7 +276,7 @@ const TEMPLATES = {
       held:["f","Held (nach „weil das ist …“)","der erste Riegel mit mehr als der Hälfte Erdnussmus"],
       knappheit:["f","Knappheit","Aber der Ansturm wird heftig sein und nicht jeder wird seine Wunschsorten bekommen können."],
       cta:["f","Abschluss","Also klick hier unter dem Video, um einer der Ersten zu sein und dir eine kostenlose Box zu sichern."]}},
-  s2:{nr:2, label:"Skript 2: Erklärt, als wärst du 5", apol:"1:18", lv:[1,5], aktion:"Neukunden Angebot",
+  s2:{nr:2, label:"Skript 2: Erklärt, als wärst du 5", apol:"1:18", lv:[1,5],
     who:"Für kaltes Publikum. Beginnt beim Alltag des Zuschauers und führt bis zum Angebot.",
     aufbau:"Aufbau: vier Szenen mit Zeitstempel und „Früher / Heute“, dann „Und so funktioniert's“, dann Garantie, Kundenzahl und Angebot.",
     paras:["{f:hook}","{f:sz1}","{f:sz2} {FRUEHER} Heute merkst du, dass {NUTZEN}.","{f:sz3}","{f:sz4}","Und so funktioniert's: {f:aufbau}","{Q} {B5}","{f:test} {f:kunden}","{f:angebot} {f:cta}"],
@@ -319,15 +342,71 @@ const TEMPLATES = {
       kroenung:["f","Krönung","Und zur Krönung ist er einzeln verpackt und monatelang haltbar, damit du immer einen dabeihast."],
       format:["f","Format","Alles im perfekten Format. Klein, schlicht und in fünf Sorten."]}}
 };
+const OFFERS = {
+  neukunden:{label:"Neukunden: 15 % Rabatt mit Code TRY15", name:"Neukunden Angebot", v:{
+    s1:{hook:"Wir schenken dir 15 % Rabatt auf deine erste Bestellung.",
+        anlass:"Endlich ist es soweit. Solange diese Anzeige live ist, kannst du HiNUtS mit 15 % Rabatt testen.",
+        angebot:"Und solange diese Anzeige live ist, schenkt dir HiNUtS 15 % Rabatt mit dem Code TRY15.",
+        cta:"Also klick hier unter dem Video, um dir deine 15 % Rabatt zu sichern."},
+    s2:{angebot:"Und solange diese Anzeige live ist, schenkt dir HiNUtS 15 % Rabatt mit dem Code TRY15.",
+        cta:"Klicke jetzt unten auf den Link, bevor die Anzeige weg ist."},
+    s3:{hook:"Das hier sind die Riegel von HiNUtS mit mehr als der Hälfte Erdnussmus und ich zeig dir jetzt in genau 30 Sekunden, wie du 15 % Rabatt bekommst.",
+        angebot:"Solange diese Anzeige live ist, gibt es unser Neukunden-Angebot, wo du mit dem Code TRY15 15 % Rabatt bekommst."},
+    s4:{angebot:"Und wenn du schnell bist, dann kannst du noch vom Neukunden-Angebot profitieren und mit dem Code TRY15 15 % Rabatt bekommen."},
+    s7:{sale:"Endlich ist das Neukunden-Angebot da! Mit 15 % Rabatt auf deine erste Bestellung!",
+        rechnung:"Ja, ernsthaft! Du gibst den Code TRY15 ein und sparst 15 %! So kostet eine Box statt [Preis] Euro nur noch [Preis] Euro!",
+        knappheit:"Aber sei schnell, weil das Angebot gilt nur, solange diese Anzeige live ist."},
+    s9:{frage:"HiNUtS schenkt dir 15 % Rabatt?",
+        angebot:"HiNUtS hat sich anscheinend entschieden, für Neukunden deren bestes Angebot rauszuhauen. Gib den Code TRY15 ein und du bekommst 15 % Rabatt auf deine Bestellung.",
+        knappheit:"Das Angebot gilt nur, solange diese Anzeige live ist. Also sei schnell, wenn du es noch nutzen willst."},
+    s10:{schluss:"Jetzt mit 15 % Rabatt für Neukunden, Code TRY15. So einen Riegel gab es noch nie. Jetzt shoppen!"}}},
+  blackweek:{label:"Black Week: drei Boxen kaufen, eine gratis", name:"Black Week", v:{
+    s1:{hook:"Wir verschenken beim Kauf von drei Boxen eine gratis dazu.",
+        anlass:"Endlich ist es soweit. Die Black Week ist da und du kannst dir eine Box zu 100 % kostenlos abholen.",
+        angebot:"Und zur Black Week gibt es ein 3-plus-1-Gratisangebot, also ist eine Box komplett kostenlos.",
+        cta:"Also klick hier unter dem Video, um einer der Ersten zu sein und dir eine kostenlose Box zu sichern."},
+    s2:{angebot:"Und jetzt in der Black Week schenkt dir HiNUtS zu drei Boxen eine vierte gratis.",
+        cta:"Klicke jetzt unten auf den Link, bevor er ausverkauft ist."},
+    s3:{hook:"Das hier sind die Riegel von HiNUtS mit mehr als der Hälfte Erdnussmus und ich zeig dir jetzt in genau 30 Sekunden, wie du eine Box zu 100 % gratis bekommst.",
+        angebot:"Es ist Black Week und nur für kurze Zeit gibt es unser 3-plus-1-Angebot, wo du bei drei Boxen eine vierte zu 100 % gratis bekommst."},
+    s4:{angebot:"Und wenn du schnell bist, dann kannst du vielleicht noch vom 3-plus-1-Angebot der Black Week profitieren und eine Box kostenlos bekommen."},
+    s7:{sale:"Endlich ist die Black Week da! Mit der 3-plus-1-Gratis-Aktion!",
+        rechnung:"Ja, ernsthaft! Du kaufst drei Boxen und eine weitere ist kostenlos! So kostet eine Box statt [Preis] Euro nur noch [Preis] Euro!",
+        knappheit:"Aber sei schnell, weil das Angebot gilt nur, solange der Vorrat reicht. Und viel ist nicht mehr auf Lager."},
+    s9:{frage:"HiNUtS schenkt dir eine Box im Wert von [Preis] Euro?",
+        angebot:"HiNUtS hat sich anscheinend entschieden, zur Black Week deren verrücktestes Angebot jemals rauszuhauen. Hol dir drei Boxen und du bekommst eine weitere deiner Wahl komplett kostenlos.",
+        knappheit:"Der Sale gilt nur, solange der Vorrat reicht, und anscheinend ist auch nicht mehr viel auf Lager. Also sei schnell, wenn du noch was abbekommen willst."},
+    s10:{schluss:"Jetzt in der Black Week, aber nur begrenzt auf Lager. So einen Riegel gab es noch nie. Jetzt shoppen!"}}}
+};
+/* Neues Angebot: aus vier Angaben entstehen die Sätze für alle Vorlagen */
+function genOffer(o){
+  const M = o.mini, T = o.tun.replace(/[.!]+$/,""), Z = o.zeit.replace(/[.!]+$/,"");
+  return {
+    s1:{hook:"Wir schenken dir " + M + ".", anlass:"Endlich ist es soweit. Du kannst dir jetzt " + M + " holen, aber nur " + Z + ".",
+        angebot:"Und so geht's: " + T + " und du bekommst " + M + ".", cta:"Also klick hier unter dem Video, um dir " + M + " zu sichern."},
+    s2:{angebot:"Und so geht's: " + T + " und du bekommst " + M + ", aber nur " + Z + ".", cta:"Klicke jetzt unten auf den Link, bevor das Angebot weg ist."},
+    s3:{hook:"Das hier sind die Riegel von HiNUtS mit mehr als der Hälfte Erdnussmus und ich zeig dir jetzt in genau 30 Sekunden, wie du " + M + " bekommst.",
+        angebot:"Nur " + Z + " gibt es unser Angebot: " + T + " und du bekommst " + M + "."},
+    s4:{angebot:"Und wenn du schnell bist, dann kannst du noch " + M + " bekommen. " + T + "."},
+    s7:{sale:"Endlich ist es da: " + o.name + "! Mit " + M + "!", rechnung:"Ja, ernsthaft! " + T + " und du bekommst " + M + "! So kostet eine Box statt [Preis] Euro nur noch [Preis] Euro!",
+        knappheit:"Aber sei schnell, weil das Angebot gilt nur " + Z + "."},
+    s9:{frage:"HiNUtS schenkt dir " + M + "?", angebot:"HiNUtS hat sich anscheinend entschieden, deren bestes Angebot rauszuhauen. " + T + " und du bekommst " + M + ".",
+        knappheit:"Das Angebot gilt nur " + Z + ". Also sei schnell, wenn du es noch nutzen willst."},
+    s10:{schluss:"Jetzt mit " + M + ", aber nur " + Z + ". So einen Riegel gab es noch nie. Jetzt shoppen!"}
+  };
+}
 const ORDER = ["s1","s2","s3","s4","s7","s9","s10"];
 const ANGLE_TOKENS = {VOR:"vorsatz", NUTZENK:"nutzenk", NUTZEN:"nutzen", FRUEHER:"frueher", BEWEIS:"beweis"};
 const BUNDLE_TOKENS = {B3:"b3", B4:"b4", B5:"b5", Q:"q", REL:"rel", ADJ:"adj"};
 
 const KEY = "hinuts-skripte-generator-v3";
 const $ = id => document.getElementById(id);
-const fresh = () => ({tpl:"s1", angle:"a", bundle:"zutaten", aktn:{}, aedit:{}, bedit:{}, tedit:{}});
-const aktName = t => (state.aktn && t in state.aktn) ? state.aktn[t] : (TEMPLATES[t].aktion || "Black Week");
+const fresh = () => ({tpl:"s1", angle:"a", bundle:"zutaten", offer:"neukunden", offers:{}, oedit:{}, aedit:{}, bedit:{}, tedit:{}});
+const offerObj = k => OFFERS[k] || (state.offers && state.offers[k]) || null;
+const isCustom = k => !OFFERS[k];
+const offerKeys = t => Object.keys(OFFERS.blackweek.v[t] || {});
 let state = fresh();
+let delArmed = false;
 
 function load(){
   try{
@@ -337,8 +416,10 @@ function load(){
   if(!TEMPLATES[state.tpl]) state.tpl = "s1";
   if(!ANGLES[state.angle]) state.angle = "a";
   if(!BUNDLES[state.bundle]) state.bundle = "zutaten";
-  if(!state.aktn || typeof state.aktn !== "object") state.aktn = {};
-  delete state.aktion;
+  if(!state.offers || typeof state.offers !== "object") state.offers = {};
+  if(!state.oedit || typeof state.oedit !== "object") state.oedit = {};
+  if(!offerObj(state.offer)) state.offer = "neukunden";
+  delete state.aktion; delete state.aktn;
 }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
 
@@ -346,7 +427,14 @@ const clean = t => (t || "").replace(/\s+/g," ").trim();
 const esc = t => t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 const angleVal = (k, f) => { const e = state.aedit[k]; return e && f in e ? e[f] : ANGLES[k][f]; };
 const bundleVal = f => { const e = state.bedit[state.bundle]; return e && f in e ? e[f] : BUNDLES[state.bundle][f]; };
-const tplVal = (t, f) => { const e = state.tedit[t]; return e && f in e ? e[f] : TEMPLATES[t].fields[f][2]; };
+const offerVal = (t, f) => { const k = state.offer, o = offerObj(k); const e = state.oedit[k] && state.oedit[k][t];
+  if(!isCustom(k) && e && f in e) return e[f];
+  return (o.v[t] && f in o.v[t]) ? o.v[t][f] : TEMPLATES[t].fields[f][2]; };
+const tplVal = (t, f) => { if(offerKeys(t).includes(f)) return offerVal(t, f);
+  const e = state.tedit[t]; return e && f in e ? e[f] : TEMPLATES[t].fields[f][2]; };
+function setOfferVal(t, f, val){ const k = state.offer;
+  if(isCustom(k)){ (state.offers[k].v[t] = state.offers[k].v[t] || {})[f] = val; }
+  else { ((state.oedit[k] = state.oedit[k] || {})[t] = state.oedit[k][t] || {})[f] = val; } }
 function used(t){
   const all = TEMPLATES[t].paras.join(" ");
   return { angle: Object.keys(ANGLE_TOKENS).filter(k => all.includes("{" + k + "}")).map(k => ANGLE_TOKENS[k]),
@@ -370,14 +458,21 @@ function build(t, ak, mark){
   });
 }
 const plain = (t, ak) => build(t, ak, false).join("\n\n");
-const vname = (t, ak) => "S" + TEMPLATES[t].nr + " · " + ANGLES[ak].label + " · " + BUNDLES[state.bundle].short + " · " + (clean(aktName(t)) || "ohne Aktion");
+const vname = (t, ak) => "S" + TEMPLATES[t].nr + " · " + ANGLES[ak].label + " · " + BUNDLES[state.bundle].short + " · " + (clean(offerObj(state.offer).name) || "ohne Angebot");
 
 function fieldHtml(id, label, rows){
   return '<div class="field"><label for="' + id + '">' + esc(label) + '</label><textarea id="' + id + '" rows="' + rows + '"></textarea></div>';
 }
 function renderControls(){
   const t = state.tpl, T = TEMPLATES[t], u = used(t);
-  $("vorlage").value = t; $("angle").value = state.angle; $("buendel").value = state.bundle; $("aktion").value = aktName(t);
+  $("vorlage").value = t; $("angle").value = state.angle; $("buendel").value = state.bundle;
+  const ok = [...Object.keys(OFFERS), ...Object.keys(state.offers)];
+  $("angebot").innerHTML = ok.map(k => '<option value="' + k + '">' + esc(offerObj(k).label) + (isCustom(k) ? " (eigenes)" : "") + "</option>").join("");
+  $("angebot").value = state.offer;
+  $("angebothint").textContent = isCustom(state.offer)
+    ? "Eigenes Angebot, nur in deinem Browser gespeichert. Mit „Angebot für alle freigeben“ gibst du es weiter."
+    : "Fester Standard für alle. Änderungen an den Sätzen bleiben in deinem Browser.";
+  $("deloffer").hidden = !isCustom(state.offer); $("deloffer").textContent = "Dieses Angebot löschen"; delArmed = false;
   $("scale").innerHTML = STUFEN.map((s, i) => '<span class="' + (i + 1 >= T.lv[0] && i + 1 <= T.lv[1] ? "on" : "") + '"><b>Stufe ' + (i + 1) + "</b>" + s + "</span>").join("");
   $("who").textContent = (T.lv[0] === T.lv[1] ? "Stufe " + T.lv[0] : "Stufe " + T.lv[0] + " bis " + T.lv[1]) + ". " + T.who;
   $("aufbau").textContent = T.aufbau;
@@ -393,12 +488,11 @@ function renderControls(){
   u.bundle.forEach(f => { const el = $("bf-" + f); el.value = bundleVal(f);
     el.addEventListener("input", () => { (state.bedit[state.bundle] = state.bedit[state.bundle] || {})[f] = el.value; renderScript(); save(); }); });
 
-  const keys = Object.keys(T.fields);
-  const grp = g => keys.filter(k => T.fields[k][0] === g);
-  $("aktionfields").innerHTML = grp("a").map(k => fieldHtml("tf-" + k, T.fields[k][1], 2)).join("");
-  $("festfields").innerHTML = grp("f").map(k => fieldHtml("tf-" + k, T.fields[k][1], 2)).join("");
+  const keys = Object.keys(T.fields), oks = offerKeys(t);
+  $("aktionfields").innerHTML = keys.filter(k => oks.includes(k)).map(k => fieldHtml("tf-" + k, T.fields[k][1] + " (Angebot)", 2)).join("");
+  $("festfields").innerHTML = keys.filter(k => !oks.includes(k)).map(k => fieldHtml("tf-" + k, T.fields[k][1], 2)).join("");
   keys.forEach(k => { const el = $("tf-" + k); el.value = tplVal(t, k);
-    el.addEventListener("input", () => { (state.tedit[t] = state.tedit[t] || {})[k] = el.value; renderScript(); save(); }); });
+    el.addEventListener("input", () => { if(oks.includes(k)) setOfferVal(t, k, el.value); else (state.tedit[t] = state.tedit[t] || {})[k] = el.value; renderScript(); save(); }); });
 }
 function renderScript(){
   const t = state.tpl, ak = state.angle;
@@ -434,17 +528,39 @@ renderAll();
 $("vorlage").addEventListener("change", () => { state.tpl = $("vorlage").value; renderAll(); save(); });
 $("angle").addEventListener("change", () => { state.angle = $("angle").value; renderAll(); save(); });
 $("buendel").addEventListener("change", () => { state.bundle = $("buendel").value; renderAll(); save(); });
-$("aktion").addEventListener("input", () => { state.aktn[state.tpl] = $("aktion").value; renderScript(); save(); });
-$("reset").addEventListener("click", () => { state = fresh(); renderAll(); save(); $("status").textContent = "Alles steht wieder auf Standard."; });
+$("angebot").addEventListener("change", () => { state.offer = $("angebot").value; renderAll(); save(); });
+$("newoffer").addEventListener("click", () => { $("offerform").hidden = false; $("offererr").textContent = ""; $("of-name").focus(); });
+$("canceloffer").addEventListener("click", () => { $("offerform").hidden = true; });
+$("saveoffer").addEventListener("click", () => {
+  const o = {name:clean($("of-name").value), mini:clean($("of-mini").value), tun:clean($("of-tun").value), zeit:clean($("of-zeit").value)};
+  if(!o.name || !o.mini || !o.tun || !o.zeit){ $("offererr").textContent = "Bitte alle vier Felder ausfüllen."; return; }
+  const key = "eigen" + Date.now();
+  state.offers[key] = {label:o.name + ": " + o.mini, name:o.name, v:genOffer(o)};
+  state.offer = key; $("offerform").hidden = true; ["of-name","of-mini","of-tun","of-zeit"].forEach(i => { $(i).value = ""; });
+  renderAll(); save(); $("status").textContent = "Angebot „" + o.name + "“ gespeichert und ausgewählt. Die Sätze je Vorlage kannst du oben nachschärfen.";
+});
+$("deloffer").addEventListener("click", () => {
+  if(!isCustom(state.offer)) return;
+  if(!delArmed){ delArmed = true; $("deloffer").textContent = "Wirklich löschen? Noch einmal klicken"; return; }
+  const n = offerObj(state.offer).name; delete state.offers[state.offer]; state.offer = "neukunden"; renderAll(); save();
+  $("status").textContent = "Angebot „" + n + "“ gelöscht.";
+});
+function offerText(k){ const o = offerObj(k);
+  return "Angebot „" + o.name + "“ (Anzeige im Pull-Down: " + o.label + ")\n" + ORDER.map(t => { const T = TEMPLATES[t];
+    return offerKeys(t).map(f => "Vorlage " + T.nr + " · " + T.fields[f][1] + ":\n" + clean((() => { const keep = state.offer; state.offer = k; const v = offerVal(t, f); state.offer = keep; return v; })())).join("\n"); }).join("\n"); }
+$("shareoffer").addEventListener("click", () => copyText("Bitte dieses Angebot als Standard für alle in den Skripte-Generator aufnehmen:\n\n" + offerText(state.offer), "Angebot kopiert. Schick den Text an Claude, damit es für alle auswählbar wird."));
+$("reset").addEventListener("click", () => { const keep = state.offers; state = fresh(); state.offers = keep; renderAll(); save(); $("status").textContent = "Alles steht wieder auf Standard. Deine eigenen Angebote sind noch da."; });
 $("copy").addEventListener("click", () => copyText(block(state.tpl, state.angle), "Skript kopiert."));
 $("copyangles").addEventListener("click", () => copyText(["a","b","c"].map(k => block(state.tpl, k)).join("\n\n\n"), "Alle drei Angles dieser Vorlage kopiert."));
 function myEdits(){
   const out = [];
   ORDER.forEach(t => { const T = TEMPLATES[t];
-    if(state.aktn && t in state.aktn && clean(state.aktn[t]) !== clean(T.aktion || "Black Week")) out.push("Vorlage " + T.nr + " · Name der Aktion:\n" + clean(state.aktn[t]));
+    Object.keys(OFFERS).forEach(ok => { const e = state.oedit[ok] && state.oedit[ok][t]; if(!e) return;
+      Object.keys(e).forEach(f => { if(T.fields[f] && clean(e[f]) !== clean(OFFERS[ok].v[t][f])) out.push("Angebot „" + OFFERS[ok].name + "“ · Vorlage " + T.nr + " · " + T.fields[f][1] + ":\n" + clean(e[f])); }); });
     Object.keys(state.tedit[t] || {}).forEach(k => { if(T.fields[k] && clean(state.tedit[t][k]) !== clean(T.fields[k][2])) out.push("Vorlage " + T.nr + " · " + T.fields[k][1] + ":\n" + clean(state.tedit[t][k])); }); });
   Object.keys(state.aedit).forEach(a => { if(!ANGLES[a]) return; Object.keys(state.aedit[a]).forEach(f => { if(clean(state.aedit[a][f]) !== clean(ANGLES[a][f])) out.push("Angle " + ANGLES[a].label + " · " + ANGLE_FIELDS[f] + ":\n" + clean(state.aedit[a][f])); }); });
   Object.keys(state.bedit).forEach(b => { if(!BUNDLES[b]) return; Object.keys(state.bedit[b]).forEach(f => { if(clean(state.bedit[b][f]) !== clean(BUNDLES[b][f])) out.push("Bündel " + BUNDLES[b].short + " · " + BUNDLE_FIELDS[f] + ":\n" + clean(state.bedit[b][f])); }); });
+  Object.keys(state.offers).forEach(k => out.push("Neues " + offerText(k)));
   return out;
 }
 $("copyedits").addEventListener("click", () => {
