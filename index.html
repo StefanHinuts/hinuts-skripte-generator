@@ -158,9 +158,10 @@ button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
         <button type="button" id="copy">Skript kopieren</button>
         <button type="button" class="ghost" id="copyangles">Alle drei Angles dieser Vorlage kopieren</button>
         <button type="button" class="ghost" id="copyvorlagen">Alle sieben Vorlagen mit diesem Angle kopieren</button>
+        <button type="button" class="ghost" id="copyedits">Meine Änderungen kopieren</button>
       </div>
       <div class="status" id="status"></div>
-      <p class="note">Die Länge ist geschätzt nach dem Sprechtempo der Apol-Originale (rund 3,5 Wörter pro Sekunde). Eckige Klammern sind noch offene Angaben. Rohfassung: vor dem Dreh auf Aussagen und Angebot prüfen.</p>
+      <p class="note">Die Länge ist geschätzt nach dem Sprechtempo der Apol-Originale (rund 3,5 Wörter pro Sekunde). Eckige Klammern sind noch offene Angaben. Was du in die Felder tippst, bleibt nur in deinem Browser. Mit „Meine Änderungen kopieren“ gibst du es weiter, damit es Standard für alle wird. Rohfassung: vor dem Dreh auf Aussagen und Angebot prüfen.</p>
     </section>
   </div>
 </div>
@@ -252,21 +253,21 @@ const TEMPLATES = {
       held:["f","Held (nach „weil das ist …“)","der erste Riegel mit mehr als der Hälfte Erdnussmus"],
       knappheit:["f","Knappheit","Aber der Ansturm wird heftig sein und nicht jeder wird seine Wunschsorten bekommen können."],
       cta:["f","Abschluss","Also klick hier unter dem Video, um einer der Ersten zu sein und dir eine kostenlose Box zu sichern."]}},
-  s2:{nr:2, label:"Skript 2: Erklärt, als wärst du 5", apol:"1:18", lv:[1,5],
+  s2:{nr:2, label:"Skript 2: Erklärt, als wärst du 5", apol:"1:18", lv:[1,5], aktion:"Neukunden Angebot",
     who:"Für kaltes Publikum. Beginnt beim Alltag des Zuschauers und führt bis zum Angebot.",
     aufbau:"Aufbau: vier Szenen mit Zeitstempel und „Früher / Heute“, dann „Und so funktioniert's“, dann Garantie, Kundenzahl und Angebot.",
     paras:["{f:hook}","{f:sz1}","{f:sz2} {FRUEHER} Heute merkst du, dass {NUTZEN}.","{f:sz3}","{f:sz4}","Und so funktioniert's: {f:aufbau}","{Q} {B5}","{f:test} {f:kunden}","{f:angebot} {f:cta}"],
     fields:{
-      angebot:["a","Angebot","Und jetzt in der Black Week schenkt dir HiNUtS zu drei Boxen eine vierte gratis."],
+      angebot:["a","Angebot","Und solange diese Anzeige live ist, schenkt dir HiNUtS 15 % Rabatt mit dem Code TRY15."],
       test:["a","Garantie","Teste HiNUtS jetzt mit der 30-Tage-Geschmacksgarantie."],
       kunden:["a","Kundenzahl","Bereits über fünfzigtausend Kunden sind schon auf HiNUtS gewechselt."],
       hook:["f","Erster Satz","Das würde passieren, wenn du diesen Erdnussmus-Riegel isst. Erklärt durch unsere Kunden, als wärst du fünf."],
       sz1:["f","Szene 1","Minute eins: Du packst ihn aus und liest die Zutaten. Bei normalen Riegeln verstehst du oft die Hälfte nicht. Bei diesem kennst du jede einzelne."],
       sz2:["f","Szene 2, Einstieg (danach folgen Früher-Satz und Nutzen)","Minute zwei: Du beißt ab."],
-      sz3:["f","Szene 3","Stunde eins: Du bist unterwegs. Bahn, Büro, Berg. Früher hast du schon was gesucht. Heute ziehst du durch."],
-      sz4:["f","Szene 4","Abend: Riegel längst gegessen. Kein Griff in die Snackschublade. Kein schlechtes Gewissen."],
+      sz3:["f","Szene 3","Stunde eins: Im Alltag. Bahn, Büro, Home-Office. Früher hast du schon was gesucht. Heute bist du frei vom falschen Hungergefühl."],
+      sz4:["f","Szene 4","Stunde drei: Riegel längst gegessen. Kein Griff in die Snackschublade. Kein schlechtes Gewissen."],
       aufbau:["f","Held mit Vergleich","Beim Erdnussmus-Riegel von HiNUtS ist mehr als die Hälfte Erdnussmus. Stell es dir vor wie ein Erdnussmusglas, nur in deinem Riegel."],
-      cta:["f","Abschluss","Klicke jetzt unten auf den Link, bevor er ausverkauft ist."]}},
+      cta:["f","Abschluss","Klicke jetzt unten auf den Link, bevor die Anzeige weg ist."]}},
   s3:{nr:3, label:"Skript 3: In genau 30 Sekunden", apol:"0:39", lv:[2,4],
     who:"Für Leute, die das Problem kennen, HiNUtS aber noch nicht.",
     aufbau:"Aufbau: Ich-Form mit Zeitversprechen, Gegner, Held, Quelle mit Folgen, Zusatzgrund, Angebot. Kein eigener Abschluss, wie im Original.",
@@ -324,7 +325,8 @@ const BUNDLE_TOKENS = {B3:"b3", B4:"b4", B5:"b5", Q:"q", REL:"rel", ADJ:"adj"};
 
 const KEY = "hinuts-skripte-generator-v3";
 const $ = id => document.getElementById(id);
-const fresh = () => ({tpl:"s1", angle:"a", bundle:"zutaten", aktion:"Black Week", aedit:{}, bedit:{}, tedit:{}});
+const fresh = () => ({tpl:"s1", angle:"a", bundle:"zutaten", aktn:{}, aedit:{}, bedit:{}, tedit:{}});
+const aktName = t => (state.aktn && t in state.aktn) ? state.aktn[t] : (TEMPLATES[t].aktion || "Black Week");
 let state = fresh();
 
 function load(){
@@ -335,6 +337,8 @@ function load(){
   if(!TEMPLATES[state.tpl]) state.tpl = "s1";
   if(!ANGLES[state.angle]) state.angle = "a";
   if(!BUNDLES[state.bundle]) state.bundle = "zutaten";
+  if(!state.aktn || typeof state.aktn !== "object") state.aktn = {};
+  delete state.aktion;
 }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
 
@@ -366,14 +370,14 @@ function build(t, ak, mark){
   });
 }
 const plain = (t, ak) => build(t, ak, false).join("\n\n");
-const vname = (t, ak) => "S" + TEMPLATES[t].nr + " · " + ANGLES[ak].label + " · " + BUNDLES[state.bundle].short + " · " + (clean(state.aktion) || "ohne Aktion");
+const vname = (t, ak) => "S" + TEMPLATES[t].nr + " · " + ANGLES[ak].label + " · " + BUNDLES[state.bundle].short + " · " + (clean(aktName(t)) || "ohne Aktion");
 
 function fieldHtml(id, label, rows){
   return '<div class="field"><label for="' + id + '">' + esc(label) + '</label><textarea id="' + id + '" rows="' + rows + '"></textarea></div>';
 }
 function renderControls(){
   const t = state.tpl, T = TEMPLATES[t], u = used(t);
-  $("vorlage").value = t; $("angle").value = state.angle; $("buendel").value = state.bundle; $("aktion").value = state.aktion;
+  $("vorlage").value = t; $("angle").value = state.angle; $("buendel").value = state.bundle; $("aktion").value = aktName(t);
   $("scale").innerHTML = STUFEN.map((s, i) => '<span class="' + (i + 1 >= T.lv[0] && i + 1 <= T.lv[1] ? "on" : "") + '"><b>Stufe ' + (i + 1) + "</b>" + s + "</span>").join("");
   $("who").textContent = (T.lv[0] === T.lv[1] ? "Stufe " + T.lv[0] : "Stufe " + T.lv[0] + " bis " + T.lv[1]) + ". " + T.who;
   $("aufbau").textContent = T.aufbau;
@@ -430,10 +434,24 @@ renderAll();
 $("vorlage").addEventListener("change", () => { state.tpl = $("vorlage").value; renderAll(); save(); });
 $("angle").addEventListener("change", () => { state.angle = $("angle").value; renderAll(); save(); });
 $("buendel").addEventListener("change", () => { state.bundle = $("buendel").value; renderAll(); save(); });
-$("aktion").addEventListener("input", () => { state.aktion = $("aktion").value; renderScript(); save(); });
+$("aktion").addEventListener("input", () => { state.aktn[state.tpl] = $("aktion").value; renderScript(); save(); });
 $("reset").addEventListener("click", () => { state = fresh(); renderAll(); save(); $("status").textContent = "Alles steht wieder auf Standard."; });
 $("copy").addEventListener("click", () => copyText(block(state.tpl, state.angle), "Skript kopiert."));
 $("copyangles").addEventListener("click", () => copyText(["a","b","c"].map(k => block(state.tpl, k)).join("\n\n\n"), "Alle drei Angles dieser Vorlage kopiert."));
+function myEdits(){
+  const out = [];
+  ORDER.forEach(t => { const T = TEMPLATES[t];
+    if(state.aktn && t in state.aktn && clean(state.aktn[t]) !== clean(T.aktion || "Black Week")) out.push("Vorlage " + T.nr + " · Name der Aktion:\n" + clean(state.aktn[t]));
+    Object.keys(state.tedit[t] || {}).forEach(k => { if(T.fields[k] && clean(state.tedit[t][k]) !== clean(T.fields[k][2])) out.push("Vorlage " + T.nr + " · " + T.fields[k][1] + ":\n" + clean(state.tedit[t][k])); }); });
+  Object.keys(state.aedit).forEach(a => { if(!ANGLES[a]) return; Object.keys(state.aedit[a]).forEach(f => { if(clean(state.aedit[a][f]) !== clean(ANGLES[a][f])) out.push("Angle " + ANGLES[a].label + " · " + ANGLE_FIELDS[f] + ":\n" + clean(state.aedit[a][f])); }); });
+  Object.keys(state.bedit).forEach(b => { if(!BUNDLES[b]) return; Object.keys(state.bedit[b]).forEach(f => { if(clean(state.bedit[b][f]) !== clean(BUNDLES[b][f])) out.push("Bündel " + BUNDLES[b].short + " · " + BUNDLE_FIELDS[f] + ":\n" + clean(state.bedit[b][f])); }); });
+  return out;
+}
+$("copyedits").addEventListener("click", () => {
+  const e = myEdits();
+  if(!e.length){ $("status").textContent = "Du hast nichts gegenüber dem Standard geändert."; return; }
+  copyText("Meine Änderungen am Skripte-Generator (bitte als neuen Standard übernehmen):\n\n" + e.join("\n\n"), e.length + " Änderung" + (e.length === 1 ? "" : "en") + " kopiert. Schick den Text an Claude, damit er Standard für alle wird.");
+});
 $("copyvorlagen").addEventListener("click", () => copyText(ORDER.map(t => block(t, state.angle)).join("\n\n\n"), "Alle sieben Vorlagen mit diesem Angle kopiert."));
 </script>
 </body>
